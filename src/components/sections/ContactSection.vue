@@ -1,217 +1,114 @@
 <template>
-  <section class="contact" id="contacto">
-    <div class="contact-inner">
-      <div class="reveal">
-        <div class="s-tag">Escríbenos</div>
-        <h2 class="s-title">SOLICITA<br>TU<br>SERVICIO</h2>
-        <div class="contact-items">
-          <div class="ci" v-for="c in contactInfo" :key="c.label">
-            <div class="ci-box">
-              <component :is="icons[c.icon]" :size="20" color="white" />
-            </div>
-            <div>
-              <div class="ci-lbl">{{ c.label }}</div>
-              <div class="ci-val">{{ c.value }}</div>
-            </div>
-          </div>
+  <section id="contacto" class="contact on-dark" aria-labelledby="contacto-title">
+    <div class="container grid">
+      <div>
+        <p class="eyebrow">Contacto</p>
+        <h2 id="contacto-title">Escríbenos y te respondemos</h2>
+        <p class="lead">
+          La forma más rápida de consultar viajes, encomiendas y giros es por WhatsApp. También puedes llamarnos.
+        </p>
+
+        <div class="actions">
+          <a :href="waLinks.general" class="btn btn-wa" target="_blank" rel="noopener noreferrer">
+            <WhatsAppIcon /> Contactar por WhatsApp
+          </a>
+          <a :href="`tel:+${PHONE_E164}`" class="btn btn-outline-light"><UiIcon name="phone" /> Llamar</a>
         </div>
+
+        <ul class="quick" aria-label="Consultas rápidas por WhatsApp">
+          <li><a :href="waLinks.horarios" target="_blank" rel="noopener noreferrer">Consultar horarios</a></li>
+          <li><a :href="waLinks.encomiendas" target="_blank" rel="noopener noreferrer">Consultar por encomiendas</a></li>
+          <li><a :href="waLinks.giros" target="_blank" rel="noopener noreferrer">Consultar por giros</a></li>
+        </ul>
       </div>
 
-      <div class="form-wrap reveal rd2">
-        <div class="form-row">
-          <div class="fg">
-            <label>Nombre completo</label>
-            <input type="text" v-model="form.name" placeholder="Tu nombre" />
-          </div>
-          <div class="fg">
-            <label>Teléfono</label>
-            <input type="tel" v-model="form.phone" placeholder="+51 999 000 000" />
-          </div>
+      <dl class="data">
+        <div>
+          <dt>Teléfonos y WhatsApp</dt>
+          <dd class="phones">
+            <a :href="`tel:+${PHONE_E164}`">{{ PHONE_DISPLAY }}</a>
+            <a :href="`tel:+${PHONE2_E164}`">{{ PHONE2_DISPLAY }}</a>
+          </dd>
         </div>
-        <div class="fg">
-          <label>Correo electrónico</label>
-          <input type="email" v-model="form.email" placeholder="correo@ejemplo.com" />
+        <div>
+          <dt>Correo</dt>
+          <dd><a :href="`mailto:${EMAIL}`">{{ EMAIL }}</a></dd>
         </div>
-        <div class="fg">
-          <label>Tipo de servicio</label>
-          <select v-model="form.service">
-            <option value="">Seleccionar servicio</option>
-            <option v-for="s in services" :key="s.name" :value="s.name">{{ s.name }}</option>
-          </select>
+        <div>
+          <dt>Dirección en Chiclayo</dt>
+          <dd>{{ address.line }}</dd>
         </div>
-        <div class="form-row">
-          <div class="fg">
-            <label>Origen</label>
-            <input type="text" v-model="form.origin" placeholder="Ciudad de origen" />
-          </div>
-          <div class="fg">
-            <label>Destino</label>
-            <input type="text" v-model="form.destination" placeholder="Ciudad de destino" />
-          </div>
+        <div>
+          <dt>Atención</dt>
+          <dd>{{ HOURS }}</dd>
         </div>
-        <div class="fg">
-          <label>Observaciones</label>
-          <textarea v-model="form.message" placeholder="Fecha, número de pasajeros, detalles adicionales..."></textarea>
+        <div>
+          <dt>Redes sociales</dt>
+          <dd class="social">
+            <a :href="SOCIAL.facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+            <a :href="SOCIAL.instagram" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a :href="SOCIAL.tiktok" target="_blank" rel="noopener noreferrer">TikTok</a>
+          </dd>
         </div>
+      </dl>
+    </div>
 
-        <p v-if="error" class="form-error">{{ error }}</p>
-
-        <button class="btn-submit" @click="submitForm">
-          <span class="btn-txt">Enviar por WhatsApp</span>
-        </button>
-      </div>
+    <div class="container map">
+      <h3>Cómo llegar</h3>
+      <ul class="places">
+        <li v-for="p in stops" :key="p.city">
+          <p class="pc">{{ p.city }}</p>
+          <p class="pp">{{ p.place }}</p>
+          <a :href="p.mapUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">
+            Abrir en Google Maps<span class="sr-only">: {{ p.place }}, {{ p.city }}</span>
+          </a>
+        </li>
+      </ul>
     </div>
   </section>
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { MapPin, Phone, Mail, Clock } from 'lucide-vue-next'
-import { contactInfo, services } from '@/data/content.js'
-
-const icons = { MapPin, Phone, Mail, Clock }
-
-const WHATSAPP_NUMBER = '51999713436'
-
-const error = ref('')
-const form = ref({
-  name: '', phone: '', email: '',
-  service: '', origin: '', destination: '', message: '',
-})
-
-function submitForm() {
-  if (!form.value.name) {
-    error.value = 'Por favor ingresa tu nombre.'
-    return
-  }
-  if (!form.value.phone) {
-    error.value = 'Por favor ingresa tu teléfono.'
-    return
-  }
-  if (!form.value.service) {
-    error.value = 'Por favor selecciona un tipo de servicio.'
-    return
-  }
-
-  error.value = ''
-
-  const msg = [
-    'NUEVA SOLICITUD DE SERVICIO',
-    `Nombre: ${form.value.name}`,
-    `Telefono: ${form.value.phone}`,
-    form.value.email       ? `Email: ${form.value.email}`           : '',
-    `Servicio: ${form.value.service}`,
-    form.value.origin      ? `Origen: ${form.value.origin}`         : '',
-    form.value.destination ? `Destino: ${form.value.destination}`   : '',
-    form.value.message     ? `Observaciones: ${form.value.message}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
-
-  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`
-  window.open(url, '_blank')
-
-  form.value = {
-    name: '', phone: '', email: '',
-    service: '', origin: '', destination: '', message: '',
-  }
-}
+import { waLinks, stops, address } from '@/data/content.js'
+import { PHONE_E164, PHONE_DISPLAY, PHONE2_E164, PHONE2_DISPLAY, EMAIL, HOURS, SOCIAL } from '@/config/site.js'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 </script>
 
 <style scoped>
-.contact {
-  background: var(--navy);
-  padding: 7rem 5%;
-}
+.contact { background: var(--blue); color: #fff; border-top: 6px solid var(--red); padding-block: clamp(3.5rem, 8vw, 6rem); }
+.contact .eyebrow { color: #fff; opacity: .9; }
+.contact .lead { color: rgba(255, 255, 255, .92); margin-top: 1rem; }
+.grid { display: grid; gap: 2.5rem; }
 
-.contact-inner {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 5rem;
-  align-items: start;
-}
+.actions { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.75rem; }
+.btn-outline-light { border-color: #fff; color: #fff; background: transparent; }
+.btn-outline-light:hover { background: #fff; color: var(--blue); }
 
-.contact-items {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  margin-top: 2.5rem;
-}
+.quick { margin-top: 1.75rem; border-top: 1px solid rgba(255, 255, 255, .3); }
+.quick a { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 600; text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, .3); }
+.quick a::after { content: '→'; }
+.quick a:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.ci            { display: flex; gap: 1.2rem; align-items: flex-start; }
-.ci-box {
-  width: 46px; height: 46px; flex-shrink: 0;
-  background: rgba(30, 79, 216, .1);
-  border: 1px solid rgba(30, 79, 216, .25);
-  display: flex; align-items: center; justify-content: center;
-  transition: all .3s;
-}
-.ci:hover .ci-box {
-  background: rgba(217, 31, 42, .12);
-  border-color: rgba(217, 31, 42, .4);
-}
-.ci-lbl {
-  font-family: var(--fm); font-size: .62rem;
-  color: var(--blue2); letter-spacing: .15em;
-  text-transform: uppercase; margin-bottom: .2rem;
-}
-.ci-val { font-size: .92rem; color: var(--offwhite); }
+.data div { padding: 1rem 0; border-bottom: 1px solid rgba(255, 255, 255, .3); }
+.data div:first-child { border-top: 1px solid rgba(255, 255, 255, .3); }
+.data dt { font-size: .875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; margin-bottom: .2rem; }
+.data dd { overflow-wrap: anywhere; }
+.data a { text-underline-offset: 4px; }
+.phones { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.phones a, .social a { display: inline-flex; align-items: center; min-height: 44px; }
+.social { display: flex; gap: 1.5rem; }
 
-.form-wrap {
-  background: var(--navy2);
-  border: 1px solid rgba(30, 79, 216, .15);
-  padding: 2.5rem; position: relative;
-}
-.form-wrap::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, var(--blue), var(--red));
-}
+.map { margin-top: 3rem; }
+.map h3 { margin-bottom: 1rem; }
+.places { display: grid; gap: 1.25rem; }
+.places li { padding: 1.25rem; border: 1px solid rgba(255, 255, 255, .3); border-radius: var(--radius); display: grid; gap: .25rem; justify-items: start; }
+.pc { font-size: .875rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.pp { font-family: var(--font-head); font-weight: 700; font-size: 1.75rem; line-height: 1.1; margin-bottom: .75rem; }
 
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.fg       { margin-bottom: 1.2rem; }
-.fg label {
-  display: block; font-family: var(--fm); font-size: .62rem;
-  color: var(--blue2); letter-spacing: .15em;
-  text-transform: uppercase; margin-bottom: .5rem;
-}
-.fg input, .fg select, .fg textarea {
-  width: 100%; background: var(--navy3);
-  border: 1px solid rgba(255, 255, 255, .07);
-  color: var(--white); padding: .85rem 1rem;
-  font-family: var(--fb); font-size: .9rem;
-  transition: all .25s; outline: none;
-  border-radius: 8px;
-}
-.fg input:focus, .fg select:focus, .fg textarea:focus {
-  border-color: rgba(30, 79, 216, .5);
-  background: var(--navy4);
-  box-shadow: 0 0 0 3px rgba(30, 79, 216, .08);
-}
-.fg textarea  { min-height: 90px; resize: vertical; }
-.fg select option { background: var(--navy3); }
-
-.form-error {
-  color: var(--red); font-size: .82rem; margin-bottom: 1rem;
-  padding: .6rem 1rem; border: 1px solid rgba(217, 31, 42, .3);
-  background: rgba(217, 31, 42, .06);
-}
-
-.btn-submit {
-  width: 100%; background: #25D366;
-  color: white; border: none; padding: 1.05rem;
-  font-family: var(--fb); font-weight: 600;
-  font-size: .88rem; letter-spacing: .06em;
-  cursor: pointer; transition: all .3s;
-  position: relative; overflow: hidden;
-}
-.btn-submit:hover {
-  background: #1ebe5d; transform: translateY(-2px);
-  box-shadow: 0 10px 30px rgba(37, 211, 102, .3);
-}
-.btn-txt { position: relative; z-index: 1; }
-
-@media (max-width: 900px) {
-  .contact-inner { grid-template-columns: 1fr; }
-  .form-row      { grid-template-columns: 1fr; }
+@media (min-width: 600px) { .actions { flex-direction: row; flex-wrap: wrap; } }
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1.1fr 1fr; gap: 5rem; align-items: start; }
+  .places { grid-template-columns: 1fr 1fr; }
 }
 </style>

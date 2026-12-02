@@ -1,183 +1,80 @@
 <template>
-  <section class="services" id="servicios">
-    <div class="srv-header">
-      <div>
-        <div class="s-tag">Lo que hacemos</div>
-        <h2 class="s-title reveal">NUESTROS<br>SERVICIOS</h2>
-      </div>
-      <p class="s-sub reveal rd2">
-        Soluciones de movilidad para personas, empresas y operadores
-        turísticos en todo el territorio peruano.
-      </p>
-    </div>
+  <section class="section" aria-labelledby="servicios-title">
+    <div class="container">
+      <header class="head">
+        <p class="eyebrow">Nuestros servicios</p>
+        <h2 id="servicios-title">Viaja o envía con Turismo WJL</h2>
+      </header>
 
-    <div class="srv-grid">
-      <div class="srv-card reveal" :class="{ featured: s.featured }" v-for="(s, i) in services" :key="i"
-        :style="`transition-delay:${i * .08}s`">
-        <div class="srv-img-wrap">
-          <img :src="s.img" :alt="s.name" loading="lazy" />
+      <article v-for="(s, i) in services" :id="s.id" :key="s.id" class="svc" :class="{ rev: i % 2 === 1 }">
+        <div class="svc-media">
+          <img :src="s.img" :alt="s.alt" :style="{ aspectRatio: s.ratio }" width="800" height="600" loading="lazy" decoding="async" />
         </div>
-        <div class="srv-body">
-          <div class="srv-num">0{{ i + 1 }}</div>
-          <div class="srv-name">{{ s.name }}</div>
-          <p class="srv-desc">{{ s.desc }}</p>
+
+        <div class="svc-body">
+          <h3>{{ s.name }}</h3>
+          <p class="svc-text">{{ s.text }}</p>
+
+          <dl class="facts">
+            <div v-for="f in s.facts" :key="f.label">
+              <dt>{{ f.label }}</dt>
+              <dd>{{ f.value }}</dd>
+            </div>
+          </dl>
+
+          <div class="svc-cta">
+            <a :href="s.cta.href" class="btn btn-wa" target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon /> {{ s.cta.label }}
+            </a>
+            <a :href="s.more.href" class="btn btn-outline">{{ s.more.label }}</a>
+          </div>
         </div>
-        <span class="srv-arrow">↗</span>
-      </div>
+      </article>
+
+      <aside :id="giros.id" class="more" aria-labelledby="giros-title">
+        <div>
+          <p class="eyebrow">También atendemos</p>
+          <h3 id="giros-title">{{ giros.name }}</h3>
+          <p class="svc-text">{{ giros.text }}</p>
+        </div>
+        <a :href="giros.cta.href" class="btn btn-outline" target="_blank" rel="noopener noreferrer">{{ giros.cta.label }}</a>
+      </aside>
     </div>
   </section>
 </template>
 
 <script setup>
-import { services } from '@/data/content.js'
+import { services, giros } from '@/data/content.js'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon.vue'
 </script>
 
 <style scoped>
-.services {
-  background: var(--navy2);
-  position: relative;
-  overflow: hidden;
+.svc { display: grid; gap: 1.5rem; padding-block: 2.25rem; border-top: 1px solid var(--line); }
+.svc-media img { width: 100%; height: auto; object-fit: cover; object-position: 45% center; border-radius: var(--radius); background: var(--surface); }
+
+.svc-text { color: var(--muted); margin-top: .85rem; max-width: 52ch; font-size: 1.125rem; }
+
+.facts { margin-top: 1.5rem; border-top: 1px solid var(--line); }
+.facts div { display: grid; gap: .1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.facts dt { font-size: .8125rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.facts dd { font-weight: 500; }
+
+.svc-cta { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.svc-cta .btn { flex: 1 1 100%; }
+
+.more { display: grid; gap: 1.25rem; align-items: center; margin-top: 1rem; padding: 1.5rem; background: var(--surface); border-left: 5px solid var(--blue); border-radius: var(--radius); }
+.more .svc-text { margin-top: .4rem; font-size: 1.0625rem; }
+.more .eyebrow { margin-bottom: .25rem; }
+
+@media (min-width: 600px) {
+  .svc-cta .btn { flex: 0 0 auto; }
+  .facts div { grid-template-columns: 9rem 1fr; gap: 1rem; }
 }
 
-.services::before {
-  content: '';
-  position: absolute;
-  top: -30%;
-  right: -10%;
-  width: 500px;
-  height: 500px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(30, 79, 216, .05), transparent 70%);
-  pointer-events: none;
-}
-
-.srv-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 3rem;
-  flex-wrap: wrap;
-  gap: 2rem;
-}
-
-.srv-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1px;
-  background: rgba(255, 255, 255, .04);
-}
-
-.srv-card {
-  background: var(--navy3);
-  position: relative;
-  cursor: pointer;
-  transition: all .4s cubic-bezier(.16, 1, .3, 1);
-  overflow: hidden;
-  border: 1px solid transparent;
-}
-
-.srv-card::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--blue), var(--red));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .4s;
-}
-
-.srv-card:hover {
-  transform: translateY(-4px);
-  border-color: rgba(30, 79, 216, .2);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
-}
-
-.srv-card:hover::after {
-  transform: scaleX(1);
-}
-
-.srv-card.featured {
-  grid-column: span 2;
-}
-
-/* Imagen */
-.srv-img-wrap {
-  width: 100%;
-  height: 180px;
-  overflow: hidden;
-}
-
-.srv-card.featured .srv-img-wrap {
-  height: 220px;
-}
-
-.srv-img-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transition: transform .5s;
-}
-
-.srv-card:hover .srv-img-wrap img {
-  transform: scale(1.05);
-}
-
-.srv-body {
-  padding: 1.8rem;
-}
-
-.srv-num {
-  font-family: var(--fm);
-  font-size: .65rem;
-  color: rgba(30, 79, 216, .5);
-  letter-spacing: .18em;
-  margin-bottom: .8rem;
-}
-
-.srv-name {
-  font-family: var(--fd);
-  font-size: 1.7rem;
-  letter-spacing: .03em;
-  margin-bottom: .6rem;
-}
-
-.srv-desc {
-  color: var(--gray2);
-  font-size: .86rem;
-  line-height: 1.7;
-  font-weight: 300;
-}
-
-.srv-arrow {
-  position: absolute;
-  bottom: 1.5rem;
-  right: 1.5rem;
-  font-size: 1.1rem;
-  color: rgba(30, 79, 216, .3);
-  transition: all .3s;
-}
-
-.srv-card:hover .srv-arrow {
-  color: var(--red);
-  transform: translate(3px, -3px);
-}
-
-@media (max-width: 900px) {
-  .srv-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .srv-card.featured {
-    grid-column: span 1;
-  }
-
-  .srv-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+@media (min-width: 900px) {
+  .svc { grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; padding-block: 3.5rem; }
+  .svc.rev .svc-media { order: 2; }
+  .svc-media img { max-height: 560px; }
+  .more { grid-template-columns: 1fr auto; gap: 2rem; padding: 2rem; }
 }
 </style>

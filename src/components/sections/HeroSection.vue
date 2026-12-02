@@ -1,317 +1,86 @@
 <template>
-  <section class="hero" id="inicio">
-    <!-- Imagen de fondo -->
-    <div class="hero-img">
-      <img src="/src/assets/images/bannerfondo1.png"
-        alt="Bus de turismo en carretera" loading="eager" />
-    </div>
+  <section class="hero is-dark" id="inicio" aria-labelledby="hero-title">
+    <picture class="pic">
+      <source media="(max-width: 899px)" :srcset="heroSmall" width="800" height="600" />
+      <img :src="heroLarge" width="1440" height="810" fetchpriority="high" decoding="async"
+        alt="Combi Toyota HiAce de Turismo WJL con encomiendas en el portaequipaje, avanzando por una carretera de montaña" />
+    </picture>
 
-    <div class="hero-grid"></div>
-    <div class="hero-sideline"></div>
+    <div class="container copy">
+      <div class="copy-in">
+        <p class="eyebrow">{{ SLOGAN }}</p>
+        <h1 id="hero-title">Viajamos contigo, conectamos familias.</h1>
+        <p class="lead">
+          Transporte de pasajeros y encomiendas entre Huarmaca, Olmos, Chiclayo y Lima. Salidas todos los días,
+          asientos numerados y atención directa por WhatsApp.
+        </p>
 
-    <div class="hero-content">
-      <div class="hero-eyebrow">Turismo WJL E.I.R.L. — Desde 2020</div>
-      <h1 class="hero-title">
-        <span class="line1">UNIENDO</span>
-        <span class="line2">FAMILIAS</span>
-        <span class="line3">SIEMPRE</span>
-      </h1>
-      <p class="hero-sub">
-        Pasajeros, encomiendas, carga ligera, corporativo y turismo.
-        Viaja seguro con la empresa que conecta el Perú.
-      </p>
-      <div class="hero-actions">
-        <a href="#contacto" class="btn-p">Reservar servicio</a>
-        <a href="#servicios" class="btn-s">Ver servicios →</a>
+        <div class="hero-cta">
+          <a href="#buscador" class="btn btn-wa"><WhatsAppIcon /> Consultar viajes</a>
+          <a href="#encomiendas" class="btn btn-outline">Enviar encomienda</a>
+        </div>
+
+        <p class="route" aria-label="Ruta principal">
+          <span v-for="(c, i) in cities" :key="c" :style="{ '--i': i }">{{ c }}<i v-if="i < cities.length - 1" aria-hidden="true">›</i></span>
+          <em>Salidas diarias</em>
+        </p>
       </div>
     </div>
-
-    <!-- Badge flotante con stats -->
-    <div class="hero-badge">
-      <div class="badge-stat" v-for="s in stats" :key="s.label">
-        <div class="badge-num">{{ s.value }}<span class="badge-suf">{{ s.suffix }}</span></div>
-        <div class="badge-lbl">{{ s.label }}</div>
-      </div>
-    </div>
-
-    <div class="hero-scroll">
-      <div class="scroll-line"></div>SCROLL
-    </div>
-    <div class="hero-swoosh"></div>
   </section>
 </template>
 
 <script setup>
-import { stats } from '@/data/content.js'
+import { heroSmall, heroLarge, cities } from '@/data/content.js'
+import { SLOGAN } from '@/config/site.js'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon.vue'
 </script>
 
 <style scoped>
-.hero {
-  min-height: 100vh;
-  position: relative;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding-top: 72px;
-  /* compensa el nav fijo */
-  box-sizing: border-box;
-  /* incluye el padding en el 100vh */
+.hero { display: grid; overflow: hidden; padding-bottom: 5rem; }
+.pic, .copy { grid-area: 1 / 1; }
+
+/* Móvil: la foto se funde con el azul marino y el texto sube sobre ella */
+.pic { align-self: start; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); mask-image: linear-gradient(to bottom, #000 62%, transparent 100%); }
+.pic img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 55% 50%; }
+.copy { align-self: end; z-index: 1; padding-top: 62vw; }
+.copy-in { max-width: 34rem; }
+.copy h1 { line-height: .98; margin-bottom: 1rem; }
+.lead { color: #e3e9f7; max-width: 40ch; }
+.hero-cta { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.5rem; }
+
+.route span { display: inline-block; }
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .6rem; margin-top: 1.75rem; font-family: var(--font-head); font-weight: 700; font-size: 1.3rem; }
+.route i { font-style: normal; margin-left: .6rem; color: #ff7078; }
+.route em { font-style: normal; font-family: var(--font-body); font-weight: 600; font-size: .8125rem; letter-spacing: .1em; text-transform: uppercase; background: var(--red); padding: .25rem .6rem; border-radius: 3px; margin-left: .4rem; }
+
+@media (min-width: 600px) { .hero-cta { flex-direction: row; } }
+
+/* Entrada suave del texto (solo opacidad y desplazamiento; la foto no se anima para no retrasar la carga) */
+@media (prefers-reduced-motion: no-preference) {
+  .copy-in > * { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .copy-in > :nth-child(1) { animation-delay: .05s; }
+  .copy-in > :nth-child(2) { animation-delay: .15s; }
+  .copy-in > :nth-child(3) { animation-delay: .3s; }
+  .copy-in > :nth-child(4) { animation-delay: .42s; }
+  .route span { animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(.55s + var(--i, 0) * .09s); }
+  .route em { animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: .95s; }
+  .pic img { animation: settle 1.4s cubic-bezier(.2, .7, .2, 1) both; }
 }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { transform: scale(1.04); } to { transform: none; } }
 
-/* Imagen con overlay */
-.hero-img {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+/* Escritorio: la foto ocupa la derecha y se funde con el fondo; el texto queda a la izquierda */
+@media (min-width: 900px) {
+  .hero { min-height: 0; padding-bottom: 0; }
+  .pic { align-self: center; justify-self: end; width: 72%; -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%); mask-image: linear-gradient(to right, transparent 0%, #000 30%); }
+  .pic img { aspect-ratio: 16 / 9; object-position: center; }
+  .copy { align-self: center; padding-block: 3rem 4rem; width: 100%; }
+  .copy-in { max-width: 26rem; }
+  .copy h1 { font-size: clamp(2.8rem, 3.7vw, 4.2rem); max-width: 13ch; text-shadow: 0 1px 14px rgba(8, 15, 38, .6); }
+  .route { font-size: 1.4rem; }
 }
-
-.hero-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.hero-img::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(7, 9, 26, .92) 0%, rgba(7, 9, 26, .75) 45%, rgba(7, 9, 26, .3) 100%);
-}
-
-.hero-grid {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  opacity: .04;
-  background-image: linear-gradient(rgba(30, 79, 216, 1) 1px, transparent 1px), linear-gradient(90deg, rgba(30, 79, 216, 1) 1px, transparent 1px);
-  background-size: 80px 80px;
-}
-
-.hero-swoosh {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  z-index: 3;
-  background: linear-gradient(90deg, var(--blue), var(--blue2) 40%, var(--red) 70%, var(--red2) 100%);
-}
-
-.hero-sideline {
-  position: absolute;
-  left: 4%;
-  top: 20%;
-  width: 2px;
-  height: 60%;
-  z-index: 2;
-  background: linear-gradient(to bottom, transparent, var(--blue), var(--red), transparent);
-  opacity: .7;
-}
-
-/* Contenido — sin margin artificial */
-.hero-content {
-  position: relative;
-  z-index: 2;
-  padding: 0 5%;
-  max-width: 680px;
-}
-
-.hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
-  font-family: 8px;
-  font-size: .7rem;
-  color: var(--blue2);
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  margin-bottom: 1.8rem;
-  background: rgba(30, 79, 216, .15);
-  border: 1px solid rgba(30, 79, 216, .35);
-  padding: .4rem .9rem;
-  animation: fu .8s ease both;
-  font-weight: 600;
-}
-
-.hero-eyebrow::before {
-  content: '►';
-  font-size: .5rem;
-  color: var(--red);
-}
-
-.hero-title {
-  font-family: var(--fd);
-  font-size: clamp(4.5rem, 9vw, 9.5rem);
-  line-height: .88;
-  letter-spacing: .01em;
-  margin-bottom: 1.8rem;
-  animation: fu .8s .15s ease both;
-}
-
-.hero-title .line1 {
-  color: var(--offwhite);
-  display: block;
-}
-
-.hero-title .line2 {
-  display: block;
-  background: linear-gradient(90deg, var(--blue2), var(--blue));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  filter: drop-shadow(0 0 30px var(--blue-glow));
-}
-
-.hero-title .line3 {
-  color: var(--red);
-  display: block;
-  filter: drop-shadow(0 0 20px var(--red-glow));
-}
-
-.hero-sub {
-  font-size: 1.05rem;
-  color: rgba(232, 234, 245, .7);
-  line-height: 1.8;
-  max-width: 460px;
-  margin-bottom: 2.5rem;
-  font-weight: 300;
-  animation: fu .8s .3s ease both;
-}
-
-.hero-actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
-  animation: fu .8s .45s ease both;
-}
-
-@keyframes fu {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Badge flotante */
-.hero-badge {
-  position: absolute;
-  right: 6%;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 3;
-  background: rgba(13, 17, 40, .85);
-  border: 1px solid rgba(30, 79, 216, .3);
-  backdrop-filter: blur(20px);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  animation: float 6s ease-in-out infinite;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(-50%);
-  }
-
-  50% {
-    transform: translateY(calc(-50% - 12px));
-  }
-}
-
-.badge-stat {
-  padding: 1.4rem 1.8rem;
-  text-align: center;
-  background: rgba(7, 9, 26, .6);
-}
-
-.badge-stat:nth-child(2) {
-  border-left: 1px solid rgba(30, 79, 216, .2);
-}
-
-.badge-stat:nth-child(3) {
-  border-top: 1px solid rgba(30, 79, 216, .2);
-}
-
-.badge-stat:nth-child(4) {
-  border-top: 1px solid rgba(30, 79, 216, .2);
-  border-left: 1px solid rgba(30, 79, 216, .2);
-}
-
-.badge-num {
-  font-family: var(--fd);
-  font-size: 3rem;
-  line-height: 1;
-}
-
-.badge-suf {
-  font-size: 1.8rem;
-  color: var(--red);
-}
-
-.badge-lbl {
-  font-size: .65rem;
-  color: var(--gray2);
-  text-transform: uppercase;
-  letter-spacing: .1em;
-  margin-top: .2rem;
-}
-
-/* Scroll indicator */
-.hero-scroll {
-  position: absolute;
-  bottom: 2.5rem;
-  left: 5%;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: .8rem;
-  font-family: var(--fm);
-  font-size: .62rem;
-  letter-spacing: .18em;
-  color: var(--gray);
-}
-
-.scroll-line {
-  width: 50px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--blue), var(--red));
-  animation: lg 2s ease-in-out infinite;
-}
-
-@keyframes lg {
-
-  0%,
-  100% {
-    width: 30px;
-  }
-
-  50% {
-    width: 60px;
-  }
-}
-
-@media (max-width: 900px) {
-  .hero {
-    padding-top: 64px;
-  }
-
-  .hero-content {
-    padding: 0 4%;
-    max-width: 100%;
-  }
-
-  .hero-badge {
-    display: none;
-  }
+@media (min-width: 1100px) {
+  .copy-in { max-width: 40rem; }
+  .copy h1 { max-width: 20ch; }
 }
 </style>

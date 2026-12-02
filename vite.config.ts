@@ -7,7 +7,6 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [
     vue(),
-    // vueDevTools() — removido para producción
   ],
   base: '/', // importante para que los assets carguen bien en www.turismowjl.com
   resolve: {

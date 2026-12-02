@@ -1,463 +1,171 @@
 <template>
-  <nav class="nav" :class="{ scrolled }">
+  <header class="header">
+    <div class="container header-in">
+      <a href="#inicio" class="logo" @click="open = false">
+        <img :src="logoMark" width="480" height="215" alt="Turismo WJL E.I.R.L. — Uniendo Familias, ir al inicio" />
+      </a>
 
-    <!-- Logo -->
-    <a href="#" class="nav-logo">
-      <span class="nl-t">TURISMO&nbsp;</span>
-      <span class="nl-w">W</span>
-      <span class="nl-j">J</span>
-      <span class="nl-l">L</span>
-    </a>
+      <nav class="nav" aria-label="Principal">
+        <ul>
+          <li v-for="l in navLinks" :key="l.href">
+            <a :href="l.href" :aria-current="active === l.href ? 'true' : null">{{ l.label }}</a>
+          </li>
+        </ul>
+      </nav>
 
-    <!-- Links desktop -->
-    <ul class="nav-links">
-      <li v-for="link in navLinks" :key="link.href">
-        <a :href="link.href">{{ link.label }}</a>
-      </li>
-    </ul>
+      <div class="actions">
+        <a :href="waLinks.general" class="btn btn-wa header-wa" target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon /> <span class="long">Consultar por WhatsApp</span><span class="short">WhatsApp</span>
+        </a>
 
-    <!-- CTA desktop -->
-    <button class="nav-cta" @click="goTo('#contacto')">Cotizar ahora</button>
+        <button ref="burger" class="burger" type="button" :aria-expanded="open" aria-controls="menu-movil"
+          @click="open = !open">
+          <span class="sr-only">{{ open ? 'Cerrar menú' : 'Abrir menú' }}</span>
+          <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
 
-    <!-- Burger -->
-    <button class="nav-burger" :class="{ open: menuOpen }" @click="menuOpen = !menuOpen" aria-label="Abrir menú">
-      <span></span>
-      <span></span>
-      <span></span>
-    </button>
-  </nav>
-
-  <!-- ✅ Teleport al body — siempre encima de TODO sin importar el scroll -->
-  <Teleport to="body">
-    <Transition name="fade">
-      <div v-if="menuOpen" class="nav-overlay" @click="menuOpen = false" />
+    <Transition name="scrim">
+      <div v-show="open" class="scrim" aria-hidden="true" @click="open = false"></div>
     </Transition>
 
     <Transition name="drawer">
-      <div v-if="menuOpen" class="nav-drawer">
+    <nav v-show="open" id="menu-movil" class="mobile" aria-label="Principal (móvil)">
+      <ul>
+        <li v-for="l in navLinks" :key="l.href">
+          <a :href="l.href" :aria-current="active === l.href ? 'true' : null" @click="open = false">
+            {{ l.label }}<span aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
 
-        <div class="drawer-head">
-          <span class="drawer-logo">
-            <span class="nl-t">TURISMO&nbsp;</span>
-            <span class="nl-w">W</span>
-            <span class="nl-j">J</span>
-            <span class="nl-l">L</span>
-          </span>
-          <button class="drawer-close" @click="menuOpen = false" aria-label="Cerrar">✕</button>
-        </div>
-
-        <ul class="drawer-links">
-          <li v-for="(link, i) in navLinks" :key="link.href" class="drawer-item"
-            :style="`animation-delay:${i * .07 + .1}s`">
-            <a :href="link.href" @click="close(link.href)">
-              <span class="drawer-num">0{{ i + 1 }}</span>
-              {{ link.label }}
-              <span class="drawer-arr">→</span>
-            </a>
-          </li>
-        </ul>
-
-        <div class="drawer-footer">
-          <a href="#contacto" class="drawer-cta" @click="close('#contacto')">Cotizar ahora</a>
-          <a href="https://wa.me/51999713436?text=Hola%20Turismo%20WJL%2C%20quisiera%20informaci%C3%B3n%20sobre%20sus%20servicios."
-          class="drawer-wa"
-          target="_blank"
-          rel="noopener"
-          >WhatsApp</a>
-        </div>
-
+      <div class="m-actions">
+        <a :href="waLinks.general" class="btn btn-wa" target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon /> WhatsApp
+        </a>
+        <a :href="`tel:+${PHONE_E164}`" class="btn btn-outline"><UiIcon name="phone" /> Llamar</a>
       </div>
+    </nav>
     </Transition>
-  </Teleport>
+  </header>
 </template>
 
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
-import { navLinks } from '@/data/content.js'
+import { navLinks, logoMark, waLinks } from '@/data/content.js'
+import { PHONE_E164 } from '@/config/site.js'
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 
-const scrolled = ref(false)
-const menuOpen = ref(false)
+const open = ref(false)
+const burger = ref(null)
+const active = ref('')
 
-function onScroll() {
-  scrolled.value = window.scrollY > 60
-}
-
-function goTo(selector) {
-  document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' })
-}
-
-function close(href) {
-  menuOpen.value = false
-  setTimeout(() => {
-    document.querySelector(href)?.scrollIntoView({ behavior: 'smooth' })
-  }, 320)
-}
-
-// Bloquear scroll del body cuando el menú está abierto
-watch(menuOpen, (val) => {
-  document.body.style.overflow = val ? 'hidden' : ''
+// Con el menú abierto: sin scroll de fondo y sin foco en el resto de la página
+watch(open, (v) => {
+  document.body.style.overflow = v ? 'hidden' : ''
+  document.querySelectorAll('main, footer, .bar, .wa-float, .to-top').forEach((el) => {
+    if (v) el.setAttribute('inert', '')
+    else el.removeAttribute('inert')
+  })
 })
 
-onMounted(() => window.addEventListener('scroll', onScroll))
+function onKey(e) {
+  if (e.key === 'Escape' && open.value) {
+    open.value = false
+    burger.value?.focus()
+  }
+}
+
+let mq, io
+function onMq(e) { if (e.matches) open.value = false }
+
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  mq = window.matchMedia('(min-width: 1100px)')
+  mq.addEventListener('change', onMq)
+
+  // Resalta la sección visible
+  const targets = navLinks.map((l) => document.querySelector(l.href)).filter(Boolean)
+  if ('IntersectionObserver' in window && targets.length) {
+    io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) active.value = '#' + en.target.id })
+    }, { rootMargin: '-35% 0px -60% 0px' })
+    targets.forEach((t) => io.observe(t))
+  }
+})
+
 onUnmounted(() => {
-  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('keydown', onKey)
+  mq?.removeEventListener('change', onMq)
+  io?.disconnect()
   document.body.style.overflow = ''
 })
 </script>
 
 <style scoped>
-/* ── Nav ── */
-.nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  padding: 1.1rem 5%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  transition: all .5s cubic-bezier(.16, 1, .3, 1);
+.header { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid var(--line); }
+.header-in { height: var(--header-h); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+.logo { display: flex; align-items: center; flex-shrink: 0; min-height: 48px; }
+.logo img { height: 46px; width: auto; }
+
+.nav { display: none; }
+.nav ul { display: flex; gap: clamp(1rem, 1.8vw, 1.75rem); }
+.nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: none; }
+.nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.nav a:hover::after, .nav a[aria-current='true']::after { transform: scaleX(1); }
+.nav a[aria-current='true'] { font-weight: 600; }
+
+.actions { display: flex; align-items: center; gap: .75rem; }
+.header-wa { display: none; min-height: 44px; padding-inline: 1.1rem; }
+.header-wa .short { display: inline; }
+.header-wa .long { display: none; }
+
+/* Botón hamburguesa → X */
+.burger { display: grid; place-items: center; width: 48px; height: 48px; background: #fff; border: 1.5px solid #b9c2d6; border-radius: var(--radius); cursor: pointer; }
+.bars { position: relative; width: 22px; height: 16px; }
+.bars i { position: absolute; left: 0; width: 100%; height: 2px; background: var(--ink); border-radius: 2px; transition: transform .2s, opacity .2s, top .2s; }
+.bars i:nth-child(1) { top: 0; }
+.bars i:nth-child(2) { top: 7px; }
+.bars i:nth-child(3) { top: 14px; }
+.burger[aria-expanded='true'] .bars i:nth-child(1) { top: 7px; transform: rotate(45deg); }
+.burger[aria-expanded='true'] .bars i:nth-child(2) { opacity: 0; }
+.burger[aria-expanded='true'] .bars i:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+
+/* Panel móvil: cajón lateral (70 % del ancho) que se desliza desde la derecha */
+.scrim { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; z-index: 98; background: rgba(11, 22, 48, .55); }
+.mobile { position: fixed; top: var(--header-h); right: 0; bottom: 0; z-index: 99; width: 70%; min-width: 16rem; max-width: 24rem; display: flex; flex-direction: column; padding: .5rem 1.25rem max(1.5rem, env(safe-area-inset-bottom)); background: #fff; box-shadow: -12px 0 32px rgba(11, 22, 48, .22); overflow-y: auto; overscroll-behavior: contain; }
+.mobile ul { flex: 1 0 auto; }
+.mobile li a { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-family: var(--font-head); font-weight: 700; font-size: 1.5rem; text-decoration: none; border-bottom: 1px solid var(--line); }
+.mobile li a span { color: var(--red); font-family: var(--font-body); font-size: 1.25rem; transition: transform .2s; }
+.mobile li a:hover span { transform: translateX(4px); }
+.mobile li a[aria-current='true'] { color: var(--blue); }
+.m-actions { display: grid; gap: .75rem; padding-top: 1.25rem; }
+
+/* Animación de entrada/salida (solo si el usuario no pidió menos movimiento) */
+.drawer-enter-active, .drawer-leave-active { transition: transform .3s cubic-bezier(.22, 1, .36, 1), opacity .3s; }
+.drawer-enter-from, .drawer-leave-to { transform: translateX(100%); opacity: .6; }
+.scrim-enter-active, .scrim-leave-active { transition: opacity .3s; }
+.scrim-enter-from, .scrim-leave-to { opacity: 0; }
+.drawer-enter-active li, .drawer-enter-active .m-actions { animation: item-in .4s .08s both; }
+@keyframes item-in { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .drawer-enter-active, .drawer-leave-active, .scrim-enter-active, .scrim-leave-active { transition: none; }
+  .drawer-enter-active li, .drawer-enter-active .m-actions { animation: none; }
 }
 
-.nav.scrolled {
-  background: rgba(7, 9, 26, .95);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(30, 79, 216, .2);
-  box-shadow: 0 4px 40px rgba(0, 0, 0, .4);
+@media (min-width: 600px) { .header-wa { display: inline-flex; } .logo img { height: 50px; } }
+
+@media (min-width: 1100px) {
+  :root { --header-h: 80px; }
+  .logo img { height: 58px; }
+  .nav { display: block; }
+  .burger, .mobile, .scrim { display: none !important; }
 }
-
-/* Logo */
-.nav-logo {
-  font-family: var(--fd);
-  font-size: 1.9rem;
-  letter-spacing: .1em;
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-}
-
-.nl-t {
-  color: var(--offwhite);
-}
-
-.nl-w {
-  color: var(--blue2);
-  text-shadow: 0 0 20px var(--blue-glow);
-}
-
-.nl-j {
-  color: var(--white);
-}
-
-.nl-l {
-  color: var(--red);
-  text-shadow: 0 0 20px var(--red-glow);
-}
-
-/* Links desktop */
-.nav-links {
-  display: flex;
-  gap: 2.5rem;
-  list-style: none;
-}
-
-.nav-links a {
-  color: rgba(255, 255, 255, .65);
-  text-decoration: none;
-  font-size: .82rem;
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  transition: color .2s;
-  position: relative;
-  padding-bottom: 2px;
-}
-
-.nav-links a::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 0;
-  height: 1px;
-  background: var(--red);
-  transition: width .3s;
-}
-
-.nav-links a:hover {
-  color: white;
-}
-
-.nav-links a:hover::after {
-  width: 100%;
-}
-
-/* CTA */
-.nav-cta {
-  background: var(--red);
-  color: white;
-  border: none;
-  padding: .6rem 1.6rem;
-  font-family: var(--fb);
-  font-weight: 600;
-  font-size: .82rem;
-  letter-spacing: .06em;
-  cursor: pointer;
-  transition: all .25s;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-
-.nav-cta:hover {
-  background: var(--red2);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px var(--red-glow);
-}
-
-/* Burger */
-.nav-burger {
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  padding: 8px;
-  background: none;
-  border: none;
-  width: 38px;
-  height: 38px;
-}
-
-.nav-burger span {
-  display: block;
-  width: 22px;
-  height: 2px;
-  background: white;
-  border-radius: 2px;
-  transition: all .35s cubic-bezier(.16, 1, .3, 1);
-  transform-origin: center;
-}
-
-.nav-burger.open span:nth-child(1) {
-  transform: translateY(7px) rotate(45deg);
-}
-
-.nav-burger.open span:nth-child(2) {
-  opacity: 0;
-  transform: scaleX(0);
-}
-
-.nav-burger.open span:nth-child(3) {
-  transform: translateY(-7px) rotate(-45deg);
-}
-
-@media (max-width: 900px) {
-
-  .nav-links,
-  .nav-cta {
-    display: none;
-  }
-
-  .nav-burger {
-    display: flex;
-  }
-}
-</style>
-
-<!-- ✅ Estilos globales (sin scoped) para los elementos en Teleport -->
-<style>
-/* Overlay */
-.nav-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 998;
-  background: rgba(0, 0, 0, .65);
-  backdrop-filter: blur(4px);
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity .3s;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-/* Drawer */
-.nav-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(340px, 85vw);
-  z-index: 999;
-  background: var(--navy2);
-  border-left: 1px solid rgba(30, 79, 216, .2);
-  display: flex;
-  flex-direction: column;
-  box-shadow: -20px 0 60px rgba(0, 0, 0, .6);
-  overflow-y: auto;
-}
-
-.drawer-enter-active {
-  transition: transform .4s cubic-bezier(.16, 1, .3, 1);
-}
-
-.drawer-leave-active {
-  transition: transform .3s cubic-bezier(.4, 0, 1, 1);
-}
-
-.drawer-enter-from,
-.drawer-leave-to {
-  transform: translateX(100%);
-}
-
-/* Cabecera */
-.drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1.4rem 1.8rem;
-  border-bottom: 1px solid rgba(30, 79, 216, .15);
-  flex-shrink: 0;
-}
-
-.drawer-logo {
-  font-family: var(--fd);
-  font-size: 1.5rem;
-  letter-spacing: .08em;
-}
-
-.drawer-close {
-  background: rgba(217, 31, 42, .1);
-  border: 1px solid rgba(217, 31, 42, .3);
-  color: var(--red);
-  width: 36px;
-  height: 36px;
-  cursor: pointer;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all .2s;
-}
-
-.drawer-close:hover {
-  background: var(--red);
-  color: white;
-}
-
-/* Links */
-.drawer-links {
-  list-style: none;
-  padding: 1.5rem 0;
-  flex: 1;
-}
-
-.drawer-item {
-  animation: slideIn .4s ease both;
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateX(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-.drawer-item a {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.8rem;
-  color: rgba(255, 255, 255, .7);
-  text-decoration: none;
-  font-family: var(--fd);
-  font-size: 1.6rem;
-  letter-spacing: .06em;
-  border-left: 2px solid transparent;
-  transition: all .25s;
-}
-
-.drawer-item a:hover {
-  color: white;
-  border-left-color: var(--red);
-  background: rgba(217, 31, 42, .05);
-  padding-left: 2.2rem;
-}
-
-.drawer-num {
-  font-family: var(--fm);
-  font-size: .6rem;
-  color: rgba(30, 79, 216, .5);
-  letter-spacing: .15em;
-  margin-top: .3rem;
-}
-
-.drawer-arr {
-  margin-left: auto;
-  font-size: 1rem;
-  color: rgba(30, 79, 216, .3);
-  transition: all .25s;
-}
-
-.drawer-item a:hover .drawer-arr {
-  color: var(--red);
-  transform: translateX(4px);
-}
-
-/* Footer */
-.drawer-footer {
-  padding: 1.5rem 1.8rem;
-  border-top: 1px solid rgba(30, 79, 216, .15);
-  display: flex;
-  flex-direction: column;
-  gap: .8rem;
-  flex-shrink: 0;
-}
-
-.drawer-cta {
-  display: block;
-  text-align: center;
-  background: var(--red);
-  color: white;
-  text-decoration: none;
-  padding: .9rem;
-  font-family: var(--fb);
-  font-weight: 600;
-  font-size: .88rem;
-  letter-spacing: .05em;
-  transition: all .25s;
-  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
-}
-
-.drawer-cta:hover {
-  background: var(--red2);
-}
-
-.drawer-wa {
-  display: block;
-  text-align: center;
-  background: rgba(37, 211, 102, .1);
-  border: 1px solid rgba(37, 211, 102, .3);
-  color: #25D366;
-  text-decoration: none;
-  padding: .9rem;
-  font-family: var(--fb);
-  font-weight: 600;
-  font-size: .88rem;
-  transition: all .25s;
-}
-
-.drawer-wa:hover {
-  background: #25D366;
-  color: white;
+@media (min-width: 1280px) {
+  .header-wa .long { display: inline; }
+  .header-wa .short { display: none; }
 }
 </style>
